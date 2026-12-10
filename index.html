@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LBBG Daytime Wind · Burgas Airport</title>
+  <meta name="description" content="Historical daytime wind at Burgas Airport (LBBG): strongest hours per month and days above a wind threshold.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="eyebrow">Burgas Airport · ICAO LBBG · Bulgaria</p>
+      <h1>Daytime wind at Burgas</h1>
+      <p class="lede">When is the daytime breeze strongest, and how many days a month does it reach your threshold? Built from airport observations, daytime hours only, all times local (Europe/Sofia), all speeds in knots.</p>
+      <p class="meta" id="meta">Loading data…</p>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="wrap filters-row">
+      <label class="field">
+        <span>Scope</span>
+        <select id="scope"></select>
+      </label>
+      <p class="scope-note" id="scope-note"></p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="panel" aria-labelledby="strip-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="strip-title">Hourly wind strip</h2>
+          <p class="sub">Mean wind per month and local hour. The outline marks the strongest run of consecutive hours.</p>
+        </div>
+        <label class="field slider">
+          <span>Window length <b class="num" id="len-out">3 h</b></span>
+          <input type="range" id="len" min="1" max="6" step="1" value="3">
+        </label>
+      </div>
+      <div class="heat" id="heat" role="grid" aria-label="Mean wind by month and hour"></div>
+      <div class="legend" aria-hidden="true">
+        <span class="num">kt</span>
+        <div class="ramp" id="ramp"></div>
+      </div>
+      <p class="note" id="heat-note"></p>
+      <details class="table-view">
+        <summary>Show as table</summary>
+        <div class="table-scroll"><table id="heat-table"></table></div>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="days-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="days-title">Days above threshold</h2>
+          <p class="sub">Days whose average wind over the chosen window reached the threshold.</p>
+        </div>
+        <div class="controls">
+          <label class="field"><span>From</span><select id="start"></select></label>
+          <label class="field"><span>To</span><select id="end"></select></label>
+          <label class="field"><span>Threshold (kt)</span><input type="number" id="thr" min="0" max="60" step="0.5" value="10" inputmode="decimal"></label>
+        </div>
+      </div>
+      <p class="summary" id="summary" aria-live="polite"></p>
+      <div class="bars-legend">
+        <span><i class="sw sw-fill"></i>Qualifying days</span>
+        <span><i class="sw sw-track"></i>Fully covered days</span>
+      </div>
+      <div class="bars" id="bars"></div>
+      <p class="note" id="bars-note"></p>
+      <details class="table-view">
+        <summary>Show as table</summary>
+        <div class="table-scroll"><table id="bars-table"></table></div>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="rose-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="rose-title">Prevailing wind direction</h2>
+          <p class="sub">Wind rose for each month: where the daytime wind comes from, and how strong it is.</p>
+        </div>
+        <label class="field">
+          <span>Hours</span>
+          <select id="rose-mode">
+            <option value="all">All daytime hours</option>
+            <option value="q">Qualifying days only (window above)</option>
+          </select>
+        </label>
+      </div>
+      <div class="bars-legend rose-legend" id="rose-legend"></div>
+      <div class="roses" id="roses"></div>
+      <p class="note" id="rose-note"></p>
+      <details class="table-view">
+        <summary>Show as table</summary>
+        <div class="table-scroll"><table id="rose-table"></table></div>
+      </details>
+    </section>
+
+    <section class="panel about" aria-labelledby="about-title">
+      <h2 id="about-title">How this is calculated</h2>
+      <div class="cols">
+        <div>
+          <h3>Daytime only</h3>
+          <p>Night and dark hours are left out. "Daytime" depends on the clock in use that day in Bulgaria:</p>
+          <table class="def">
+            <thead><tr><th>Season</th><th>Daytime</th><th>Hour buckets</th></tr></thead>
+            <tbody id="def-body"></tbody>
+          </table>
+          <p id="window-expl"></p>
+        </div>
+        <div>
+          <h3>From reports to days</h3>
+          <ol>
+            <li>Every report inside a local hour is averaged into one hourly value. Usually these are the :00 and :30 reports.</li>
+            <li>A day's window average is the mean of its hourly values. A day counts <b>only if every hour of the window has data</b>. Partial windows are never averaged.</li>
+            <li>A day qualifies if its window average is <b>≥</b> the threshold.</li>
+            <li>Months follow the local date.</li>
+            <li>Each hour's direction is the average of its reports' directions, taken as compass bearings so that 350° and 10° average to north. It's then grouped into one of 16 sectors. An hour with speed but no direction is "variable" (VRB). An hour where every report is 0 kt is "calm".</li>
+          </ol>
+          <h3>All years</h3>
+          <p id="all-rule"></p>
+        </div>
+        <div>
+          <h3>Data caveats</h3>
+          <ul id="caveats"></ul>
+          <p class="src">Source: <a href="https://mesonet.agron.iastate.edu/request/download.phtml?network=BG__ASOS">Iowa Environmental Mesonet</a>, Bulgaria ASOS network, station LBBG (METAR reports).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p id="foot"></p>
+  </footer>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
